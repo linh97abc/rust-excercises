@@ -14,61 +14,164 @@
 
 /// Bài 1: Đổi độ C sang độ F, theo công thức F = C × 9/5 + 32.
 pub fn celsius_to_fahrenheit(c: f64) -> f64 {
-    todo!()
+    c * 9.0 / 5.0 + 32.0
 }
 
 /// Bài 2: Số Fibonacci thứ n, với F(0) = 0, F(1) = 1. Dùng vòng lặp, không đệ quy.
 /// Lưu ý: F(93) là số Fibonacci lớn nhất vừa u64. Nếu vòng lặp lỡ tính dư thêm F(94)
 /// thì sẽ panic vì tràn số (ở chế độ debug).
 pub fn fibonacci(n: u32) -> u64 {
-    todo!()
+    let mut f0 = 0u64;
+    let mut f1 = 1u64;
+
+    if n == 0 {
+        return 0u64;
+    }
+
+    for i in 1..n {
+        let tmp = f1;
+        f1 += f0;
+        f0 = tmp;
+    }
+
+    f1
 }
 
 /// Bài 3: Kiểm tra n có phải số nguyên tố không.
 /// Gợi ý: chỉ cần thử các ước d với d * d <= n.
 pub fn is_prime(n: u32) -> bool {
-    todo!()
+    if n == 1 {
+        return false;
+    }
+
+    if n == 2 {
+        return true;
+    }
+
+    if (n % 2) == 0 {
+        return false;
+    }
+
+    for i in 2..n {
+        if (i % 2) == 0 {
+            continue;
+        }
+
+        if (i as u64 * i as u64) > (n as u64) {
+            break;
+        }
+
+        if n % i == 0 {
+            return false;
+        }
+    }
+
+    true
 }
 
 /// Bài 4: Tổng các chữ số của n. Ví dụ 1234 → 10.
 pub fn sum_of_digits(n: u64) -> u64 {
-    todo!()
+    let mut sum = 0u64;
+    let mut m = n;
+
+    loop {
+        let d = m % 10;
+        m /= 10;
+        sum += d;
+
+        if m == 0 {
+            break;
+        }
+    }
+
+    sum
 }
 
 /// Bài 5: Giá trị lớn nhất trong mảng 5 phần tử.
 pub fn max_of(arr: [i32; 5]) -> i32 {
-    todo!()
+    let mut max = arr[0];
+    for &i in &arr[1..] {
+        if i > max {
+            max = i;
+        }
+    }
+
+    max
 }
 
 /// Bài 6: Đếm số bước Collatz để n về 1: n chẵn thì n = n / 2, n lẻ thì n = 3n + 1.
 /// Ví dụ collatz_steps(1) = 0, collatz_steps(6) = 8 (6→3→10→5→16→8→4→2→1).
 /// Gợi ý: thử viết bằng `loop` + `break giá_trị`.
-pub fn collatz_steps(n: u64) -> u32 {
-    todo!()
+pub fn collatz_steps(mut n: u64) -> u32 {
+    assert!(n > 0, "collatz_steps: n phải >= 1");
+
+    let mut count = 0;
+
+    loop {
+        if n == 1 {
+            break count; // vòng loop "trả về" count
+        }
+        if n % 2 == 0 {
+            n /= 2;
+        } else {
+            n = 3 * n + 1;
+        }
+
+        count += 1;
+    }
 }
 
 /// Bài 7: Đảo thứ tự hai phần tử trong tuple.
 pub fn swap(pair: (i32, char)) -> (char, i32) {
-    todo!()
+    (pair.1, pair.0)
 }
 
 /// Bài 8: Ước chung lớn nhất theo thuật toán Euclid. Quy ước gcd(0, b) = b.
-pub fn gcd(a: u64, b: u64) -> u64 {
-    todo!()
+pub fn gcd(mut a: u64, mut b: u64) -> u64 {
+    loop {
+        if a == 0 {
+            return b;
+        }
+
+        if b == 0 {
+            return a;
+        }
+
+        if a > b {
+            a -= b;
+        } else {
+            b -= a;
+        }
+    }
 }
 
 /// Bài 9: FizzBuzz. Chia hết cho 15 thì trả "FizzBuzz", cho 3 thì "Fizz",
 /// cho 5 thì "Buzz", còn lại trả chính số đó dưới dạng chuỗi.
 /// Gợi ý: `String::from("Fizz")` và `n.to_string()` (String sẽ học kỹ ở bài 04).
 pub fn fizzbuzz(n: u32) -> String {
-    todo!()
+    if n % 15 == 0 {
+        return String::from("FizzBuzz");
+    } else if n % 3 == 0 {
+        return String::from("Fizz");
+    } else if n % 5 == 0 {
+        return String::from("Buzz");
+    }
+
+    n.to_string()
 }
 
 /// Bài 10 (khó hơn): Đếm số bit 1 trong biểu diễn nhị phân của n,
 /// không được dùng `n.count_ones()`.
 /// Gợi ý: toán tử bit giống C (`& | ^ << >>`), riêng phép NOT bit là `!` chứ không phải `~`.
-pub fn count_ones(n: u32) -> u32 {
-    todo!()
+pub fn count_ones(mut n: u32) -> u32 {
+    let mut count = 0;
+
+    while n != 0 {
+        n &= n - 1;
+        count += 1;
+    }
+
+    count
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
