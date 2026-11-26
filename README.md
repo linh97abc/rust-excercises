@@ -7,8 +7,8 @@ chạy thử, rồi làm bài tập trong `src/exercises.rs` cho đến khi tấ
 
 | #  | Thư mục                   | Chủ đề                                           | Trạng thái |
 |----|---------------------------|--------------------------------------------------|------------|
-| 01 | `01-basics`               | Biến, kiểu dữ liệu, hàm, điều khiển luồng        | ⬜ đang học |
-| 02 | `02-ownership`            | Ownership, borrowing, slice                      | ⬜          |
+| 01 | `01-basics`               | Biến, kiểu dữ liệu, hàm, điều khiển luồng        | ✅ xong     |
+| 02 | `02-ownership`            | Ownership, borrowing, slice                      | ✅ xong     |
 | 03 | `03-struct-enum`          | struct, enum, `match`, `Option` / `Result`       | ⬜          |
 | 04 | `04-collections`          | `Vec`, `String`, `HashMap`                       | ⬜          |
 | 05 | `05-error-handling`       | Toán tử `?`, kiểu lỗi tự định nghĩa              | ⬜          |
