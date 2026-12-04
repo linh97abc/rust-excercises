@@ -21,3 +21,7 @@ version = "0.1.0"
 [[package]]
 name = "struct-enum"
 version = "0.1.0"
+
+[[package]]
+name = "traits-generics"
+version = "0.1.0"

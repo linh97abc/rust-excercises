@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["01-basics", "02-ownership", "03-struct-enum", "04-collections", "05-error-handling"]
+members = ["01-basics", "02-ownership", "03-struct-enum", "04-collections", "05-error-handling", "06-traits-generics"]
 
 [workspace.package]
 edition = "2024"

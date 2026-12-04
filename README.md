@@ -11,8 +11,8 @@ chạy thử, rồi làm bài tập trong `src/exercises.rs` cho đến khi tấ
 | 02 | `02-ownership`            | Ownership, borrowing, slice                      | ✅ xong     |
 | 03 | `03-struct-enum`          | struct, enum, `match`, `Option` / `Result`       | ✅ xong     |
 | 04 | `04-collections`          | `Vec`, `String`, `HashMap`                       | ✅ xong     |
-| 05 | `05-error-handling`       | Toán tử `?`, kiểu lỗi tự định nghĩa              | 🚧 đang làm |
-| 06 | `06-traits-generics`      | Trait, generic, lifetime                         | ⬜          |
+| 05 | `05-error-handling`       | Toán tử `?`, kiểu lỗi tự định nghĩa              | ✅ xong     |
+| 06 | `06-traits-generics`      | Trait, generic, lifetime                         | 🚧 đang làm |
 | 07 | `07-iterators-closures`   | Iterator, closure                                | ⬜          |
 | 08 | `08-smart-pointers`       | `Box`, `Rc`, `RefCell`                           | ⬜          |
 | 09 | `09-concurrency`          | Thread, channel, `Arc` / `Mutex`, async          | ⬜          |
