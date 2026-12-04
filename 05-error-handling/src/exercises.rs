@@ -36,7 +36,11 @@ use std::str::ParseBoolError;
 /// Chuỗi nào không phải số thì trả về đúng lỗi của lần parse đó (`a` được kiểm tra trước `b`).
 /// Dùng toán tử `?`, không viết `match`.
 pub fn add_strs(a: &str, b: &str) -> Result<i64, ParseIntError> {
-    todo!()
+    let a = a.trim().parse::<i64>()?;
+
+    let b = b.trim().parse::<i64>()?;
+
+    Ok(a + b)
 }
 
 /// Bài 2: Chữ cái đầu của TỪ THỨ HAI trong câu, viết hoa.
@@ -44,14 +48,20 @@ pub fn add_strs(a: &str, b: &str) -> Result<i64, ParseIntError> {
 /// Dùng `?` trên `Option` (không phải trên `Result`): gặp `None` thì hàm trả về `None` ngay.
 /// Gợi ý: `char::to_uppercase()` trả về một iterator (xem bài 04, phần viết hoa đầu từ).
 pub fn second_word_initial(s: &str) -> Option<char> {
-    todo!()
+    let word = s.split_whitespace().nth(1)?; // không có từ thứ 2 → trả về None ngay
+    word.chars().next()?.to_uppercase().next()
 }
 
 /// Bài 3: Tổng các số trong một slice chuỗi (mỗi chuỗi có thể có khoảng trắng hai đầu).
 /// Dừng ngay ở phần tử lỗi đầu tiên và trả về chính lỗi đó. Slice rỗng -> Ok(0).
 /// Ví dụ ["1", " 2", "3 "] -> Ok(6), ["1", "x", "y"] -> lỗi của "x".
 pub fn sum_strs(items: &[&str]) -> Result<i64, ParseIntError> {
-    todo!()
+    let mut sum = 0;
+    for i in items {
+        sum += i.trim().parse::<i64>()?;
+    }
+
+    Ok(sum)
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -91,7 +101,16 @@ pub enum ConfigError {
 /// Dùng `write!(f, "...")`, nó giống `format!` nhưng ghi vào `f` và trả về `fmt::Result`.
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
+        match self {
+            ConfigError::Syntax { line } => write!(f, "dòng {line}: thiếu dấu '='"),
+            ConfigError::UnknownKey { line, key } => write!(f, "dòng {line}: khoá lạ \"{key}\""),
+            ConfigError::MissingKey(key) => write!(f, "thiếu khoá {key:?}"),
+            ConfigError::InvalidNumber(e) => write!(f, "số không hợp lệ: {e}"),
+            ConfigError::InvalidBool(e) => write!(f, "giá trị bool không hợp lệ: {e}"),
+            ConfigError::PortReserved(port) => {
+                write!(f, "cổng {port} nằm trong vùng hệ thống (dưới 1024)")
+            }
+        }
     }
 }
 
@@ -109,13 +128,13 @@ impl Error for ConfigError {}
 /// `s.parse::<u16>()?` mà không cần `match` hay `map_err`.
 impl From<ParseIntError> for ConfigError {
     fn from(e: ParseIntError) -> Self {
-        todo!()
+        ConfigError::InvalidNumber(e)
     }
 }
 
 impl From<ParseBoolError> for ConfigError {
     fn from(e: ParseBoolError) -> Self {
-        todo!()
+        ConfigError::InvalidBool(e)
     }
 }
 
@@ -128,7 +147,13 @@ impl From<ParseBoolError> for ConfigError {
 /// Ví dụ "8080" -> Ok(8080), "80" -> Err(PortReserved(80)), "abc" -> Err(InvalidNumber(..)).
 /// Dùng `?` để lấy số, nhờ bài 5 mà lỗi tự đổi sang `ConfigError`.
 pub fn parse_port(s: &str) -> Result<u16, ConfigError> {
-    todo!()
+    let port = s.trim().parse::<u16>()?;
+
+    if port < 1024 {
+        return Err(ConfigError::PortReserved(port));
+    }
+
+    Ok(port)
 }
 
 #[derive(Debug, PartialEq)]
@@ -161,7 +186,42 @@ pub struct Config {
 ///
 /// Gợi ý: giữ `host` và `port` trong biến `Option`, cuối hàm dùng `.ok_or(...)?`.
 pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
-    todo!()
+    let mut host = None;
+    let mut port = None;
+    let mut debug = false;
+
+    for (i, s) in text.lines().enumerate() {
+        let line = i + 1; // enumerate đếm từ 0, đề bài đếm dòng từ 1
+        let s = s.trim();
+
+        if s.is_empty() || s.starts_with('#') {
+            continue;
+        }
+
+        let Some((key, val)) = s.split_once('=') else {
+            return Err(ConfigError::Syntax { line });
+        };
+        let key = key.trim();
+        let val = val.trim();
+
+        match key {
+            "host" => host = Some(val.to_string()),
+            "port" => port = Some(parse_port(val)?),
+            "debug" => debug = val.parse::<bool>()?,
+            _ => {
+                return Err(ConfigError::UnknownKey {
+                    line,
+                    key: key.to_string(),
+                });
+            }
+        }
+    }
+
+    Ok(Config {
+        host: host.ok_or(ConfigError::MissingKey("host".to_string()))?,
+        port: port.ok_or(ConfigError::MissingKey("port".to_string()))?,
+        debug,
+    })
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -186,7 +246,21 @@ pub enum ScoreError {
 /// Chú ý `scores: &HashMap<String, f64>` nhưng `names` chứa `&str`: `scores.get(tên_kiểu_&str)`
 /// vẫn chạy (bài 04 đã dùng như vậy).
 pub fn average_score(scores: &HashMap<String, f64>, names: &[&str]) -> Result<f64, ScoreError> {
-    todo!()
+    if names.is_empty() {
+        return Err(ScoreError::NoNames);
+    }
+
+    let mut sum = 0f64;
+    for name in names {
+        let score = match scores.get(*name) {
+            Some(p) => p,
+            None => return Err(ScoreError::Unknown(name.to_string())),
+        };
+
+        sum += score;
+    }
+
+    Ok(sum / names.len() as f64)
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -205,7 +279,17 @@ pub fn average_score(scores: &HashMap<String, f64>, names: &[&str]) -> Result<f6
 ///
 /// Test kiểm tra thông báo lỗi bằng `.to_string()`, tức là dùng lại Display ở bài 4.
 pub fn sum_ports(line: &str) -> Result<u32, Box<dyn Error>> {
-    todo!()
+    if line.trim().is_empty() {
+        return Err("không có cổng nào".into());
+    }
+
+    let mut sum = 0u32;
+    for p in line.split(',') {
+        let port = parse_port(p)?;
+        sum += port as u32;
+    }
+
+    Ok(sum)
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -245,7 +329,52 @@ pub enum RpnError {
 /// Dùng `checked_add/sub/mul/div` để bắt tràn số thành `Overflow` (chia cho 0 thì kiểm tra
 /// riêng để trả về `DivisionByZero`). Phép toán nào cũng dùng `.pop().ok_or(...)?` để lấy toán hạng.
 pub fn eval_rpn(expr: &str) -> Result<i64, RpnError> {
-    todo!()
+    let mut stack = Vec::new();
+
+    for token in expr.split_whitespace() {
+        // Mỗi nhánh cho ra một `Option<i64>`: `None` nghĩa là phép tính bị tràn số.
+        let value = match token {
+            "+" => {
+                let (a, b) = pop_two(&mut stack)?;
+                a.checked_add(b)
+            }
+            "-" => {
+                let (a, b) = pop_two(&mut stack)?;
+                a.checked_sub(b)
+            }
+            "*" => {
+                let (a, b) = pop_two(&mut stack)?;
+                a.checked_mul(b)
+            }
+            "/" => {
+                let (a, b) = pop_two(&mut stack)?;
+                if b == 0 {
+                    return Err(RpnError::DivisionByZero);
+                }
+                a.checked_div(b) // chỉ còn tràn ở i64::MIN / -1
+            }
+            _ => {
+                let Ok(n) = token.parse::<i64>() else {
+                    return Err(RpnError::UnknownToken(token.to_string()));
+                };
+                Some(n)
+            }
+        };
+        stack.push(value.ok_or(RpnError::Overflow)?);
+    }
+
+    match stack.as_slice() {
+        [] => Err(RpnError::Empty),
+        [x] => Ok(*x),
+        _ => Err(RpnError::TooManyValues),
+    }
+}
+
+/// Lấy hai toán hạng `(trái, phải)` từ đỉnh stack. Số pop đầu tiên là toán hạng bên phải.
+fn pop_two(stack: &mut Vec<i64>) -> Result<(i64, i64), RpnError> {
+    let b = stack.pop().ok_or(RpnError::StackUnderflow)?;
+    let a = stack.pop().ok_or(RpnError::StackUnderflow)?;
+    Ok((a, b))
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -302,17 +431,30 @@ mod tests {
         assert_eq!(sum_strs(&["1", " 2", "3 "]), Ok(6));
         assert_eq!(sum_strs(&[]), Ok(0));
         assert_eq!(sum_strs(&["-10", "4"]), Ok(-6));
-        assert_eq!(sum_strs(&["1", "x", "y"]), Err("x".parse::<i64>().unwrap_err()));
-        assert_eq!(sum_strs(&["1", "2", ""]), Err("".parse::<i64>().unwrap_err()));
+        assert_eq!(
+            sum_strs(&["1", "x", "y"]),
+            Err("x".parse::<i64>().unwrap_err())
+        );
+        assert_eq!(
+            sum_strs(&["1", "2", ""]),
+            Err("".parse::<i64>().unwrap_err())
+        );
     }
 
     // ── Phần B ───────────────────────────────────────────────────────────────
 
     #[test]
     fn test_config_error_display() {
-        assert_eq!(ConfigError::Syntax { line: 3 }.to_string(), "dòng 3: thiếu dấu '='");
         assert_eq!(
-            ConfigError::UnknownKey { line: 2, key: "colour".to_string() }.to_string(),
+            ConfigError::Syntax { line: 3 }.to_string(),
+            "dòng 3: thiếu dấu '='"
+        );
+        assert_eq!(
+            ConfigError::UnknownKey {
+                line: 2,
+                key: "colour".to_string()
+            }
+            .to_string(),
             "dòng 2: khoá lạ \"colour\""
         );
         assert_eq!(
@@ -341,7 +483,10 @@ mod tests {
         assert_eq!(e, ConfigError::InvalidNumber(int_err("abc")));
 
         let e = ConfigError::from("yes".parse::<bool>().unwrap_err());
-        assert_eq!(e, ConfigError::InvalidBool("yes".parse::<bool>().unwrap_err()));
+        assert_eq!(
+            e,
+            ConfigError::InvalidBool("yes".parse::<bool>().unwrap_err())
+        );
     }
 
     #[test]
@@ -353,11 +498,20 @@ mod tests {
         assert_eq!(parse_port("1023"), Err(ConfigError::PortReserved(1023)));
         assert_eq!(parse_port("80"), Err(ConfigError::PortReserved(80)));
         assert_eq!(parse_port("0"), Err(ConfigError::PortReserved(0)));
-        assert_eq!(parse_port("abc"), Err(ConfigError::InvalidNumber(int_err("abc"))));
+        assert_eq!(
+            parse_port("abc"),
+            Err(ConfigError::InvalidNumber(int_err("abc")))
+        );
         assert_eq!(parse_port(""), Err(ConfigError::InvalidNumber(int_err(""))));
-        assert_eq!(parse_port("-1"), Err(ConfigError::InvalidNumber(int_err("-1"))));
+        assert_eq!(
+            parse_port("-1"),
+            Err(ConfigError::InvalidNumber(int_err("-1")))
+        );
         // 70000 không vừa u16: lỗi tràn số cũng là ParseIntError.
-        assert_eq!(parse_port("70000"), Err(ConfigError::InvalidNumber(int_err("70000"))));
+        assert_eq!(
+            parse_port("70000"),
+            Err(ConfigError::InvalidNumber(int_err("70000")))
+        );
     }
 
     #[test]
@@ -367,10 +521,16 @@ mod tests {
 
         // debug mặc định false, có dòng trống, thụt lề, và khoá viết sát dấu '='.
         let text = "\n   host=example.com  \n\n  # chú thích\n port=  8443\n";
-        assert_eq!(parse_config(text), Ok(config_of("example.com", 8443, false)));
+        assert_eq!(
+            parse_config(text),
+            Ok(config_of("example.com", 8443, false))
+        );
 
         // Giá trị chứa dấu '=': chỉ tách ở dấu đầu tiên.
-        assert_eq!(parse_config("host=a=b\nport=2000"), Ok(config_of("a=b", 2000, false)));
+        assert_eq!(
+            parse_config("host=a=b\nport=2000"),
+            Ok(config_of("a=b", 2000, false))
+        );
 
         // Khoá lặp lại: giá trị cuối cùng thắng.
         assert_eq!(
@@ -382,9 +542,18 @@ mod tests {
     #[test]
     fn test_parse_config_errors() {
         // Thiếu khoá: host được báo trước port.
-        assert_eq!(parse_config(""), Err(ConfigError::MissingKey("host".to_string())));
-        assert_eq!(parse_config("port=2000"), Err(ConfigError::MissingKey("host".to_string())));
-        assert_eq!(parse_config("host=a"), Err(ConfigError::MissingKey("port".to_string())));
+        assert_eq!(
+            parse_config(""),
+            Err(ConfigError::MissingKey("host".to_string()))
+        );
+        assert_eq!(
+            parse_config("port=2000"),
+            Err(ConfigError::MissingKey("host".to_string()))
+        );
+        assert_eq!(
+            parse_config("host=a"),
+            Err(ConfigError::MissingKey("port".to_string()))
+        );
         assert_eq!(
             parse_config("debug=true"),
             Err(ConfigError::MissingKey("host".to_string()))
@@ -395,10 +564,16 @@ mod tests {
             parse_config("host=a\nđây không phải dòng cấu hình"),
             Err(ConfigError::Syntax { line: 2 })
         );
-        assert_eq!(parse_config("# c\n\nfoo"), Err(ConfigError::Syntax { line: 3 }));
+        assert_eq!(
+            parse_config("# c\n\nfoo"),
+            Err(ConfigError::Syntax { line: 3 })
+        );
         assert_eq!(
             parse_config("# c\n\ncolour = red"),
-            Err(ConfigError::UnknownKey { line: 3, key: "colour".to_string() })
+            Err(ConfigError::UnknownKey {
+                line: 3,
+                key: "colour".to_string()
+            })
         );
 
         // Lỗi từ các hàm con được đổi sang ConfigError.
@@ -406,7 +581,10 @@ mod tests {
             parse_config("host=a\nport=abc"),
             Err(ConfigError::InvalidNumber(int_err("abc")))
         );
-        assert_eq!(parse_config("host=a\nport=80"), Err(ConfigError::PortReserved(80)));
+        assert_eq!(
+            parse_config("host=a\nport=80"),
+            Err(ConfigError::PortReserved(80))
+        );
         assert_eq!(
             parse_config("host=a\nport=2000\ndebug=yes"),
             Err(ConfigError::InvalidBool("yes".parse::<bool>().unwrap_err()))
@@ -435,14 +613,20 @@ mod tests {
         assert_eq!(average_score(&scores, &["an", "bình"]), Ok(7.0));
         assert_eq!(average_score(&scores, &["chi"]), Ok(10.0));
         // Tên lặp thì tính lặp: (8 + 8 + 6 + 6) / 4.
-        assert_eq!(average_score(&scores, &["an", "an", "bình", "bình"]), Ok(7.0));
+        assert_eq!(
+            average_score(&scores, &["an", "an", "bình", "bình"]),
+            Ok(7.0)
+        );
         assert_eq!(average_score(&scores, &[]), Err(ScoreError::NoNames));
         assert_eq!(
             average_score(&scores, &["an", "dũng", "eo"]),
             Err(ScoreError::Unknown("dũng".to_string()))
         );
         // Bảng rỗng và danh sách rỗng: NoNames được kiểm tra trước.
-        assert_eq!(average_score(&HashMap::new(), &[]), Err(ScoreError::NoNames));
+        assert_eq!(
+            average_score(&HashMap::new(), &[]),
+            Err(ScoreError::NoNames)
+        );
     }
 
     // ── Phần E ───────────────────────────────────────────────────────────────
@@ -454,10 +638,22 @@ mod tests {
 
         assert_eq!(err_msg(""), "không có cổng nào");
         assert_eq!(err_msg("   "), "không có cổng nào");
-        assert_eq!(err_msg("8080,80"), "cổng 80 nằm trong vùng hệ thống (dưới 1024)");
-        assert_eq!(err_msg("8080,abc"), "số không hợp lệ: invalid digit found in string");
-        assert_eq!(err_msg("8080,,3000"), "số không hợp lệ: cannot parse integer from empty string");
-        assert_eq!(err_msg("2000,70000"), "số không hợp lệ: number too large to fit in target type");
+        assert_eq!(
+            err_msg("8080,80"),
+            "cổng 80 nằm trong vùng hệ thống (dưới 1024)"
+        );
+        assert_eq!(
+            err_msg("8080,abc"),
+            "số không hợp lệ: invalid digit found in string"
+        );
+        assert_eq!(
+            err_msg("8080,,3000"),
+            "số không hợp lệ: cannot parse integer from empty string"
+        );
+        assert_eq!(
+            err_msg("2000,70000"),
+            "số không hợp lệ: number too large to fit in target type"
+        );
     }
 
     // ── Phần F ───────────────────────────────────────────────────────────────
@@ -482,17 +678,32 @@ mod tests {
         assert_eq!(eval_rpn("1 2 3 +"), Err(RpnError::TooManyValues));
         assert_eq!(eval_rpn("10 0 /"), Err(RpnError::DivisionByZero));
         assert_eq!(eval_rpn("0 0 /"), Err(RpnError::DivisionByZero));
-        assert_eq!(eval_rpn("2 x +"), Err(RpnError::UnknownToken("x".to_string())));
-        assert_eq!(eval_rpn("1.5 2 +"), Err(RpnError::UnknownToken("1.5".to_string())));
+        assert_eq!(
+            eval_rpn("2 x +"),
+            Err(RpnError::UnknownToken("x".to_string()))
+        );
+        assert_eq!(
+            eval_rpn("1.5 2 +"),
+            Err(RpnError::UnknownToken("1.5".to_string()))
+        );
 
         // Lỗi đầu tiên từ trái sang phải thắng.
         assert_eq!(eval_rpn("+ x"), Err(RpnError::StackUnderflow));
-        assert_eq!(eval_rpn("x +"), Err(RpnError::UnknownToken("x".to_string())));
+        assert_eq!(
+            eval_rpn("x +"),
+            Err(RpnError::UnknownToken("x".to_string()))
+        );
 
         // Tràn số, kể cả trường hợp i64::MIN / -1.
         assert_eq!(eval_rpn("9223372036854775807 1 +"), Err(RpnError::Overflow));
-        assert_eq!(eval_rpn("-9223372036854775808 1 -"), Err(RpnError::Overflow));
+        assert_eq!(
+            eval_rpn("-9223372036854775808 1 -"),
+            Err(RpnError::Overflow)
+        );
         assert_eq!(eval_rpn("4611686018427387904 2 *"), Err(RpnError::Overflow));
-        assert_eq!(eval_rpn("-9223372036854775808 -1 /"), Err(RpnError::Overflow));
+        assert_eq!(
+            eval_rpn("-9223372036854775808 -1 /"),
+            Err(RpnError::Overflow)
+        );
     }
 }
