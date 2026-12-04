@@ -51,7 +51,10 @@ pub trait Shape {
     ///
     /// Cả ba hình bên dưới đều dùng bản mặc định này, không hình nào ghi đè.
     fn describe(&self) -> String {
-        todo!()
+        format!("{}: diện tích {:.2}, chu vi {:.2}", 
+                    self.name(),
+                    self.area(),
+                    self.perimeter())
     }
 }
 
@@ -85,43 +88,61 @@ pub struct Triangle {
 
 impl Shape for Circle {
     fn name(&self) -> String {
-        todo!()
+        "hình tròn".to_string()
     }
 
     fn area(&self) -> f64 {
-        todo!()
+        self.radius * self.radius * PI
     }
 
     fn perimeter(&self) -> f64 {
-        todo!()
+        2f64 * PI * self.radius
     }
 }
 
 impl Shape for Rectangle {
     fn name(&self) -> String {
-        todo!()
+        if self.height == self.width {
+            return "hình vuông".to_string();
+        }
+
+        "hình chữ nhật".to_string()
     }
 
     fn area(&self) -> f64 {
-        todo!()
+        self.height * self.width
     }
 
     fn perimeter(&self) -> f64 {
-        todo!()
+        2f64 * (self.height + self.width)
     }
 }
 
 impl Shape for Triangle {
     fn name(&self) -> String {
-        todo!()
+        if self.a == self.b || self.a == self.c {
+            if self.b == self.c {
+                return "tam giác đều".to_string();
+            }
+
+            return "tam giác cân".to_string();
+        }
+
+        if self.b == self.c {
+            return "tam giác cân".to_string();
+        }
+
+        "tam giác".to_string()
+
     }
 
     fn area(&self) -> f64 {
-        todo!()
+        let p = self.perimeter() / 2.0;
+        (p * (p - self.a) * (p - self.b) * (p - self.c)).sqrt()
     }
 
     fn perimeter(&self) -> f64 {
-        todo!()
+        self.a + self.b + self.c
     }
 }
 
@@ -136,7 +157,14 @@ impl Shape for Triangle {
 /// Vì sao trả về `Option<&T>` chứ không phải `Option<T>`? Vì T có thể là String, không Copy:
 /// không "lấy ra" được từ một slice đang mượn, chỉ trỏ tới được.
 pub fn largest<T: PartialOrd>(items: &[T]) -> Option<&T> {
-    todo!()
+    let mut max = items.first()?;
+    for i in items {
+        if i > max {
+            max = i;
+        }
+    }
+
+    Some(max)
 }
 
 /// Bài 4: Bỏ các phần tử LIỀN NHAU bị trùng, giữ lại một. Phần tử trùng nhưng không liền nhau
@@ -146,7 +174,9 @@ pub fn largest<T: PartialOrd>(items: &[T]) -> Option<&T> {
 /// cần bound `Clone`. Bound `PartialEq` để so sánh bằng `==`.
 /// Gợi ý: `vec.last()` trả về `Option<&T>`, và hai `Option<&T>` so sánh được với nhau bằng `==`.
 pub fn compress<T: PartialEq + Clone>(items: &[T]) -> Vec<T> {
-    todo!()
+    let mut v = items.to_vec();
+    v.dedup();
+    v
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -163,29 +193,31 @@ pub struct Stack<T> {
 /// Bài 5: Các method cơ bản. Đỉnh stack là CUỐI `Vec`.
 impl<T> Stack<T> {
     pub fn new() -> Self {
-        todo!()
+        Stack {
+            items: Vec::<T>::new()
+        }
     }
 
     pub fn push(&mut self, item: T) {
-        todo!()
+        self.items.push(item);
     }
 
     /// Lấy phần tử ở đỉnh ra (chuyển ownership cho người gọi). Stack rỗng thì `None`.
     pub fn pop(&mut self) -> Option<T> {
-        todo!()
+        self.items.pop()
     }
 
     /// Xem phần tử ở đỉnh mà không lấy ra.
     pub fn peek(&self) -> Option<&T> {
-        todo!()
+        self.items.last()
     }
 
     pub fn len(&self) -> usize {
-        todo!()
+        self.items.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        todo!()
+        self.items.is_empty()
     }
 }
 
@@ -193,7 +225,7 @@ impl<T> Stack<T> {
 /// `Stack<Rectangle>` vẫn tạo được, nhưng không có `.max()`.
 impl<T: PartialOrd> Stack<T> {
     pub fn max(&self) -> Option<&T> {
-        todo!()
+        largest(&self.items)
     }
 }
 
@@ -219,7 +251,15 @@ impl<T> Default for Stack<T> {
 /// Gợi ý: xem `impl fmt::Display for Scores` ở phần 11 của main.rs.
 impl<T: fmt::Display> fmt::Display for Stack<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
+        write!(f, "[")?;
+        for (i, s) in self.items.iter().enumerate() {
+            write!(f, "{s}")?;
+
+            if i != self.items.len() - 1 {
+                write!(f, ", ")?;
+            }
+        }
+        write!(f, "]")
     }
 }
 
@@ -250,7 +290,11 @@ impl Add for Vec2 {
     type Output = Vec2;
 
     fn add(self, other: Vec2) -> Vec2 {
-        todo!()
+        Vec2 {
+            x: self.x + other.x,
+            y: self.y + other.y
+
+        }
     }
 }
 
@@ -258,7 +302,11 @@ impl Sub for Vec2 {
     type Output = Vec2;
 
     fn sub(self, other: Vec2) -> Vec2 {
-        todo!()
+        Vec2 {
+            x: self.x - other.x,
+            y: self.y - other.y
+
+        }
     }
 }
 
@@ -266,7 +314,11 @@ impl Neg for Vec2 {
     type Output = Vec2;
 
     fn neg(self) -> Vec2 {
-        todo!()
+        Vec2 {
+            x: -self.x,
+            y: -self.y
+
+        }
     }
 }
 
@@ -274,7 +326,11 @@ impl Mul<i32> for Vec2 {
     type Output = Vec2;
 
     fn mul(self, k: i32) -> Vec2 {
-        todo!()
+        Vec2 {
+            x: k * self.x,
+            y: k * self.y
+
+        }
     }
 }
 
@@ -282,21 +338,32 @@ impl Mul<Vec2> for i32 {
     type Output = Vec2;
 
     fn mul(self, v: Vec2) -> Vec2 {
-        todo!()
+        Vec2 {
+            x: self * v.x,
+            y: self * v.y
+
+        }
     }
 }
 
 impl AddAssign for Vec2 {
     /// `a += b`. Chú ý là `&mut self`: sửa tại chỗ, không trả về gì.
     fn add_assign(&mut self, other: Vec2) {
-        todo!()
+        self.x += other.x;
+        self.y += other.y;
     }
 }
 
 /// Bài 7 (tiếp): Tổng tất cả vector, slice rỗng thì `(0, 0)`.
 /// Dùng `Vec2::default()` và `+=` vừa viết.
 pub fn sum_vectors(vs: &[Vec2]) -> Vec2 {
-    todo!()
+    let mut res = Vec2::new(0, 0);
+
+    for i in vs {
+        res.add_assign(*i);
+    }
+
+    res
 }
 
 /// Phiên bản phần mềm, dạng `major.minor.patch`.
@@ -337,14 +404,26 @@ impl FromStr for Version {
     type Err = VersionError;
 
     fn from_str(s: &str) -> Result<Version, VersionError> {
-        todo!()
+        let s = s.trim();
+        let s = s.strip_prefix('v').unwrap_or(s);
+
+        let parts: Vec<&str> = s.split('.').collect();
+        if parts.len() != 3 {
+            return Err(VersionError::PartCount(parts.len()));
+        }
+
+        Ok(Version {
+            major: parts[0].parse()?,
+            minor: parts[1].parse()?,
+            patch: parts[2].parse()?,
+        })
     }
 }
 
 /// Bài 8 (tiếp): in dạng `1.2.3` (không có chữ v). "v01.02.3" parse ra rồi in lại thành "1.2.3".
 impl fmt::Display for Version {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
+        write!(f, "{}.{}.{}", self.major, self.minor, self.patch)
     }
 }
 
@@ -362,7 +441,10 @@ pub struct Player {
 /// Nhờ vậy `players.sort()` xếp ngay ra bảng xếp hạng, không cần closure.
 impl Ord for Player {
     fn cmp(&self, other: &Self) -> Ordering {
-        todo!()
+        self.score
+            .cmp(&other.score)
+            .reverse()
+            .then(self.name.cmp(&other.name))
     }
 }
 
@@ -376,8 +458,16 @@ impl PartialOrd for Player {
 /// Bài 9 (tiếp): Tên của `n` người đứng đầu bảng xếp hạng, theo thứ tự hạng.
 /// Ít hơn `n` người thì trả về hết. Hàm nhận `Vec<Player>` (lấy ownership), nên được phép sắp
 /// xếp tại chỗ, và được MOVE tên ra mà không cần clone.
-pub fn top_names(players: Vec<Player>, n: usize) -> Vec<String> {
-    todo!()
+pub fn top_names(mut players: Vec<Player>, n: usize) -> Vec<String> {
+    players.sort();
+    players.truncate(n);
+
+    let mut res = Vec::new();
+    for p in players {
+        res.push(p.name);
+    }
+
+    res
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -388,7 +478,12 @@ pub fn top_names(players: Vec<Player>, n: usize) -> Vec<String> {
 /// `&dyn Shape`: tham chiếu tới một giá trị kiểu nào đó có implement Shape (phần 10 của main.rs).
 /// Danh sách rỗng: 0.0.
 pub fn total_area(shapes: &[&dyn Shape]) -> f64 {
-    todo!()
+    let mut sum = 0f64;
+    for i in shapes {
+        sum += i.area();
+    }
+
+    sum
 }
 
 /// Bài 10 (tiếp): Hình có diện tích lớn nhất. Bằng nhau thì hình ĐẦU TIÊN thắng. Rỗng: `None`.
@@ -396,7 +491,13 @@ pub fn total_area(shapes: &[&dyn Shape]) -> f64 {
 /// Lifetime `'a` nói: hình trả về chính là một phần tử trong danh sách, nên nó sống được bằng
 /// các hình gốc, không phụ thuộc vào slice `shapes` (slice có thể chỉ là mảng tạm).
 pub fn largest_shape<'a>(shapes: &[&'a dyn Shape]) -> Option<&'a dyn Shape> {
-    todo!()
+    let mut max_shape = *shapes.first()?;   // rỗng thì return None luôn
+    for &s in shapes {
+        if s.area() > max_shape.area() {
+            max_shape = s;
+        }
+    }
+    Some(max_shape)
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -413,7 +514,22 @@ pub fn largest_shape<'a>(shapes: &[&'a dyn Shape]) -> Option<&'a dyn Shape> {
 /// Kết quả có thể là một phần của `text` hoặc chính `fallback`, nên cả hai cùng mang `'a`
 /// (giống `longest` ở phần 12 của main.rs).
 pub fn longest_line<'a>(text: &'a str, fallback: &'a str) -> &'a str {
-    todo!()
+    let mut max_count = 0;
+    let mut line= fallback;
+
+
+    for l in text.split('\n') {
+        let l = l.trim();
+        let count = l.chars().count();
+
+        if count > max_count {
+            max_count = count;
+            line = l;
+
+        }
+    }
+
+    line
 }
 
 /// Bộ tách từ: đọc lần lượt từng từ (phân cách bằng khoảng trắng bất kỳ) mà không copy chuỗi.
@@ -443,13 +559,24 @@ impl<'a> Words<'a> {
     /// - Nhớ cập nhật `self.pos`. Mọi vị trí ở đây đều là byte, và đều nằm đúng ranh giới ký tự
     ///   (vì `trim_start` và `find` không cắt giữa ký tự), nên cắt slice không panic.
     pub fn next_word(&mut self) -> Option<&'a str> {
-        todo!()
+        let rest = &self.text[self.pos..];
+        let trimmed = rest.trim_start();
+        if trimmed.is_empty() {
+            self.pos = self.text.len();
+            return None;
+        }
+
+        let skipped = rest.len() - trimmed.len();
+        let len = trimmed.find(char::is_whitespace).unwrap_or(trimmed.len());
+        self.pos += skipped + len;
+
+        Some(&trimmed[..len])
     }
 
     /// Bài 12 (tiếp): Phần văn bản chưa đọc, đã bỏ khoảng trắng ở ĐẦU (giữ khoảng trắng cuối).
     /// Đọc hết thì "".
     pub fn rest(&self) -> &'a str {
-        todo!()
+        self.text[self.pos..].trim_start()
     }
 }
 
